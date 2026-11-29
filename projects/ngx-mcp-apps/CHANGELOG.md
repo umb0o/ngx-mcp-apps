@@ -8,6 +8,10 @@ Until 1.0.0 the API may change between minor versions.
 
 Documentation only: no change to the packages.
 
+- **Working with the model, extended:** where the state lives (on the server, never in the app; no secrets in the
+  app), what the model reads (`content` for the model, `structuredContent` for the app, embedded resources turned
+  into text, short tool descriptions), and who starts the model's turn (the user: fast work in the app, the model
+  now and then). With what was measured in Claude for Android; the skill has the same rules.
 - **New page: Bring an existing Angular app.** What to do to move an app you already have into a chat host
   (`ng add`, the provider, the server), what keeps working as it is, and what changes inside a host: routes, the
   start of the app, images in templates, remote resources and API calls, width and theme, web workers.

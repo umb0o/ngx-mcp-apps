@@ -90,6 +90,14 @@ Hosts: Tested with Claude: claude.ai on the web and the Claude app for Android. 
   what the user selected with `updateModelContext(text)` and with an app-only tool, so a tool of the model can
   read it on the next message. The chart of https://umb0o.github.io/ngx-mcp-apps/example.md does both; its server
   is in https://umb0o.github.io/ngx-mcp-apps/server.md
+- **`content` for the model, `structuredContent` for the app.** In Claude for Android only `content` reaches the
+  model; `structuredContent` and `_meta` reach the app. Send the app the full data and the model a short summary,
+  and give the model narrow tools to read more. Keep tool descriptions short: the model reads them at every turn.
+  More: https://umb0o.github.io/ngx-mcp-apps/guide.md
+- **No embedded resources for app data.** Claude for Android passes `{ type: 'resource' }` blocks to the app as
+  text and loses the `mimeType`: put the data in `structuredContent`.
+- **State on the server, keyed by user; no secrets in the app.** The frame's origin changes in every chat, and its
+  HTML is readable by anyone: API keys and credentials stay on the server, reached with `callServerTool`.
 - **Do not hang an `effect` on a polled signal directly:** it changes at every poll. Derive a primitive with
   `computed` first (a label, a text) and react to that.
 - **Angular 18:** components need `standalone: true` (it is the default from Angular 19).

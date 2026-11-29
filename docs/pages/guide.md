@@ -20,8 +20,49 @@ await this.mcp.updateModelContext('The user is on exercise 3'); // silent, read 
 const sent = await this.mcp.sendMessage('I am done'); // a chat message; false if the host refuses
 ```
 
-Hosts may ask the user to confirm `sendMessage` or refuse it (common on mobile). Prefer `updateModelContext`
-and let the user type in the chat.
+Hosts may ask the user to confirm `sendMessage` or refuse it. In Claude for Android it resolves `true` but only puts
+the text in the chat box: the user presses send. Prefer `updateModelContext` and let the user write in the chat.
+
+## Where the state lives
+
+On your MCP server, never in the app. The server owns the data (a game, a document, a learner's progress), saves it
+after every change and, with several users, keys it by the user it gets from the access token. The app only shows
+that state and sends the user's actions through app-only tools.
+
+- **A new chat remembers nothing, and does not need to.** The tool that opens the app loads the user's state from
+  the server, so the app opens where the user left it, in any chat and on any device.
+- **The app's own storage does not last.** In Claude the frame has a different origin in every conversation (an
+  address like `https://<hash>.claudemcpcontent.com`), so `localStorage` and the like start empty each time.
+- **Never put secrets in the app.** Its HTML is handed to the host and anyone can read it. API keys, database
+  credentials and tokens stay on the server; the app reaches them through `callServerTool`.
+
+## What the model reads
+
+Everything the model reads is paid in tokens at every turn of the chat. Give it little, and let it ask for more.
+
+- **`content` is for the model, `structuredContent` is for the app.** In Claude for Android (1.261124.19, November 2026) only the `content` of a tool result reaches the model; `structuredContent` and `_meta` reach the app and not
+  the model. So the server can send the app the full data and the model a sentence or two.
+- **Put data for the app in `structuredContent`, not in embedded resources.** Claude for Android passes an embedded
+  resource (`{ type: 'resource', … }`) to the app as text (`[Resource from … at …]` followed by its content): the
+  `mimeType` is lost, and that text reaches the model too. See [A2UI inside an MCP App](a2ui.html).
+- **Give the model narrow tools to read more.** A tool that returns one lesson, one chapter or the lines that match a
+  search costs a fraction of one that returns everything.
+- **Keep tool descriptions short.** The model reads the description and input schema of every tool it can see at
+  every turn: 17 tools with long descriptions came to about 30,000 characters in one of our servers. Tools marked
+  app-only (`visibility: ['app']`) are, by the specification, not offered to the model.
+
+## Who starts the model's turn
+
+The user. The app cannot make the model answer: `updateModelContext` adds context for the next turn, and
+`sendMessage` in Claude for Android only fills the chat box. So split the work by speed:
+
+- **What has to be fast runs in the app**, with the server keeping the state: a game in real time, a drag and drop, a
+  form.
+- **The model comes in now and then**, when the user sends a message: it reads a summary, decides (a move, a
+  tactic, a correction) and calls a tool. The open app follows the server with `pollServerTool`, as above.
+
+A game of moves works one turn at a time; a game in real time can let the model choose the strategy between rounds
+while the app plays.
 
 ## Checking your own data
 
