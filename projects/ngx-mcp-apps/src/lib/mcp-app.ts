@@ -303,12 +303,17 @@ export class McpApp {
 
   /**
    * `structuredContent` of the tool call that opened the app, checked by your guard.
-   * Undefined until a valid result arrives (or if the result does not pass the check).
+   * Undefined until a valid result arrives (or if the result does not pass the check:
+   * with `log: true` the refusal is written in `events`).
    */
   structuredContentAs<T>(guard: McpGuard<T>): Signal<T | undefined> {
     return computed(() => {
-      const v = this._toolResult()?.structuredContent;
-      return guard(v) ? v : undefined;
+      const result = this._toolResult();
+      const v = result?.structuredContent;
+      if (guard(v)) return v;
+      // Not from inside the computed: the log writes a signal
+      if (result) queueMicrotask(() => this.log('structuredContent refused by your guard', v));
+      return undefined;
     });
   }
 

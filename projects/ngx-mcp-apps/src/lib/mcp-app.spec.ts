@@ -275,6 +275,8 @@ describe('McpApp typed tool data (pollServerTool, structuredContentAs)', () => {
     });
     await until(() => app.structuredContent() !== undefined);
     expect(note()).toBeUndefined();
+    // A guard that refuses the data leaves a trace: an empty view is otherwise hard to explain
+    await until(() => app.events().some((e) => e.includes('refused by your guard')));
 
     send({
       jsonrpc: '2.0',

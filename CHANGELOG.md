@@ -6,7 +6,17 @@ Until 1.0.0 the API may change between minor versions.
 
 ## [Unreleased]
 
-Documentation only: no change to the packages.
+Library:
+
+- **Host context checked field by field, all of them.** `deviceCapabilities` (`touch`, `hover`) and `styles.css`
+  (`fonts`) were declared in `McpHostContext` but not checked: a malformed value was kept. Now it is dropped like
+  any other invalid field. A test puts a wrong value in every field of the type, one at a time.
+- `isInitializeResult` narrows to `McpUncheckedInitializeResult`, where `hostContext` is a plain object: the type
+  no longer promises fields the guard does not check. `McpApp` already sanitized the context before use.
+- `structuredContentAs`: when your guard refuses the data, the refusal is written in `events` (with `log: true`)
+  instead of leaving an empty view with no explanation.
+
+Documentation:
 
 - **Working with the model, extended:** where the state lives (on the server, never in the app; no secrets in the
   app), what the model reads (`content` for the model, `structuredContent` for the app, embedded resources turned
