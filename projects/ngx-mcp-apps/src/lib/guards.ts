@@ -13,6 +13,7 @@ import {
   McpReadResourceResult,
   McpResource,
   McpResourceContents,
+  McpUncheckedInitializeResult,
 } from './protocol';
 
 type Guard<T> = (v: unknown) => v is T;
@@ -127,14 +128,6 @@ export function sanitizeHostContext(
     }
   }
   return { context: context as McpHostContext, dropped };
-}
-
-/** `ui/initialize` result as checked on arrival: the context is an object, its fields not yet checked. */
-export interface McpUncheckedInitializeResult {
-  protocolVersion: string;
-  hostInfo: McpImplementation;
-  hostCapabilities: McpHostCapabilities;
-  hostContext: Record<string, unknown>;
 }
 
 /**

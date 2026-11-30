@@ -41,6 +41,43 @@ describe('parentWindowPort', () => {
   });
 });
 
+describe('McpBridge.connect', () => {
+  const answering = (result: unknown) =>
+    manualPort((m, send) => {
+      if ('id' in m && 'method' in m && m.method === 'ui/initialize')
+        send({ jsonrpc: '2.0', id: m.id, result });
+    });
+  const ok = {
+    protocolVersion: '2026-01-26',
+    hostInfo: { name: 'h', version: '1' },
+    hostCapabilities: {},
+    hostContext: { theme: 'dark' },
+  };
+  const methods = (posted: JsonRpcMessage[]) => posted.map((m) => ('method' in m ? m.method : ''));
+
+  it('gives the initialize result and confirms with initialized', async () => {
+    const { port, posted } = answering(ok);
+    const result = await new McpBridge(port, { name: 't', version: '1' }).connect();
+    expect(result.hostInfo.name).toBe('h');
+    expect(result.hostContext).toEqual({ theme: 'dark' });
+    expect(methods(posted)).toEqual(['ui/initialize', 'ui/notifications/initialized']);
+  });
+
+  it('rejects an answer that is not an initialize result, without confirming', async () => {
+    const { port, posted } = answering({ ...ok, hostInfo: 'claude' });
+    const error = await new McpBridge(port, { name: 't', version: '1' }).connect().catch((e) => e);
+    expect(error).toBeInstanceOf(McpError);
+    expect(error.message).toBe('Invalid ui/initialize result from host');
+    expect(methods(posted)).toEqual(['ui/initialize']);
+  });
+
+  it('does not refuse the connection for a bad field of the context', async () => {
+    const { port } = answering({ ...ok, hostContext: { theme: 3 } });
+    const result = await new McpBridge(port, { name: 't', version: '1' }).connect();
+    expect(result.hostContext).toEqual({ theme: 3 });
+  });
+});
+
 describe('McpBridge incoming messages', () => {
   it('ignores anything that is not JSON-RPC 2.0', async () => {
     const { port, send, posted } = manualPort();

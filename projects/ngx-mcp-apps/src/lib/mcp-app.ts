@@ -3,7 +3,6 @@ import { McpBridge, McpError, McpPort, parentWindowPort } from './bridge';
 import {
   isCallToolResult,
   isDisplayModeResult,
-  isInitializeResult,
   isListResourcesResult,
   isReadResourceResult,
   isRefusableResult,
@@ -311,8 +310,14 @@ export class McpApp {
       const result = this._toolResult();
       const v = result?.structuredContent;
       if (guard(v)) return v;
-      // Not from inside the computed: the log writes a signal
-      if (result) queueMicrotask(() => this.log('structuredContent refused by your guard', v));
+      if (result) {
+        const why =
+          v === undefined
+            ? 'tool result without structuredContent'
+            : 'structuredContent refused by your guard';
+        // Not from inside the computed: the log writes a signal
+        queueMicrotask(() => this.log(why, v));
+      }
       return undefined;
     });
   }
@@ -324,9 +329,8 @@ export class McpApp {
     );
     bridge
       .connect()
-      .then((raw) => {
+      .then((r) => {
         clearTimeout(timeout);
-        const r = this.checked(raw, isInitializeResult, 'ui/initialize result');
         if (r.protocolVersion !== PROTOCOL_VERSION)
           this.log('protocol version', `app ${PROTOCOL_VERSION}, host ${r.protocolVersion}`);
         this._hostCapabilities.set(r.hostCapabilities);

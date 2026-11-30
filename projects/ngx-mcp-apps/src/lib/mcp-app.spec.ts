@@ -202,6 +202,22 @@ describe('McpApp event log', () => {
 });
 
 describe('McpApp typed tool data (pollServerTool, structuredContentAs)', () => {
+  it('structuredContentAs: a result with no structuredContent is not blamed on the guard', async () => {
+    const { port, send } = hostWith([]);
+    TestBed.configureTestingModule({
+      providers: [provideMcpApp({ name: 't', version: '1', port, autoResize: false, log: true })],
+    });
+    const app = TestBed.inject(McpApp);
+    await until(() => app.connected());
+    const data = app.structuredContentAs((v): v is { id: number } => isObject(v));
+
+    send({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: { content: [] } });
+    await until(() => app.toolResult() !== undefined);
+    expect(data()).toBeUndefined();
+    await until(() => app.events().some((e) => e.includes('without structuredContent')));
+    expect(app.events().some((e) => e.includes('refused by your guard'))).toBe(false);
+  });
+
   interface Note {
     id: number;
     text: string;
@@ -277,6 +293,7 @@ describe('McpApp typed tool data (pollServerTool, structuredContentAs)', () => {
     expect(note()).toBeUndefined();
     // A guard that refuses the data leaves a trace: an empty view is otherwise hard to explain
     await until(() => app.events().some((e) => e.includes('refused by your guard')));
+    expect(app.events().some((e) => e.includes('without structuredContent'))).toBe(false);
 
     send({
       jsonrpc: '2.0',

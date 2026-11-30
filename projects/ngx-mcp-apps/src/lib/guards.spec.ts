@@ -83,7 +83,7 @@ describe('type guards for host data', () => {
 
   it('every known field of the host context is checked, one at a time', () => {
     // One valid and at least one invalid value for each field of McpHostContext.
-    // A field added to the type without a line here fails the last expectation.
+    // A field added to the type without a line here does not compile: see `known` below.
     const fields: Record<string, { ok: unknown; bad: unknown[] }> = {
       toolInfo: { ok: { id: 1, tool: { name: 't' } }, bad: ['t', { id: 1 }, { tool: {} }] },
       theme: { ok: 'dark', bad: ['blue', 1] },
