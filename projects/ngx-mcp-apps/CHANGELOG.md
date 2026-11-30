@@ -13,8 +13,21 @@ Library:
 - **Host context checked field by field, all of them.** `deviceCapabilities` (`touch`, `hover`) and `styles.css`
   (`fonts`) were declared in `McpHostContext` but not checked: a malformed value was kept. Now it is dropped like
   any other invalid field. A test puts a wrong value in every field of the type, one at a time.
-- `isInitializeResult` narrows to `McpUncheckedInitializeResult`, where `hostContext` is a plain object: the type
-  no longer promises fields the guard does not check. `McpApp` already sanitized the context before use.
+- **Changed, only if you call `isInitializeResult` yourself:** it now narrows to `McpUncheckedInitializeResult`,
+  where `hostContext` is a plain object, because the guard never checked the fields of the context and the type no
+  longer promises them. After the guard, `result.hostContext.theme` is now `unknown` instead of a theme: pass the
+  context through `sanitizeHostContext` first, which keeps the valid fields and tells you which ones it dropped.
+
+  ```ts
+  if (isInitializeResult(raw)) {
+    // before: raw.hostContext.theme (typed, but not checked)
+    const { context, dropped } = sanitizeHostContext(raw.hostContext)!;
+    context.theme; // 'light' | 'dark' | undefined, checked
+  }
+  ```
+
+  Nothing changes if you use `McpApp` (`hostContext()`, `theme()`, `displayMode()`...): it already did this.
+
 - `structuredContentAs`: when your guard refuses the data, the refusal is written in `events` (with `log: true`)
   instead of leaving an empty view with no explanation.
 
