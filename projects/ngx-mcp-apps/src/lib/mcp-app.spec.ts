@@ -43,6 +43,8 @@ describe('McpApp connection', () => {
     const app = TestBed.inject(McpApp);
     await until(() => app.status() === 'standalone');
     expect(app.events().some((e) => e.includes('Invalid ui/initialize result'))).toBe(true);
+    // The log also keeps what the host sent, to see what was wrong with it
+    expect(app.events().some((e) => e.includes('"hostInfo":"claude"'))).toBe(true);
   });
 
   it('connects even if a known context field has an unexpected value', async () => {

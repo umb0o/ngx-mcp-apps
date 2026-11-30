@@ -32,6 +32,12 @@ Library:
 - `McpBridge.connect()` now checks the answer of the host: if it is not an initialize result (protocol version,
   host info, capabilities, a context object) it rejects with an `McpError` and does not send `initialized`.
   Before, only `McpApp` made this check.
+- **Removed: the type `McpInitializeResult`.** It described the initialize result with a checked `hostContext`,
+  which nothing in the library produces any more: `connect()` and `isInitializeResult` give the unchecked type,
+  and `McpApp` keeps the checked context in `hostContext()`. Use `McpUncheckedInitializeResult`, with
+  `McpHostContext` for the context after `sanitizeHostContext`.
+- When the host answers `ui/initialize` with something that is not an initialize result, `events` (with
+  `log: true`) keeps what the host sent, next to the error message.
 - `structuredContentAs`: when no data comes out, the reason is written in `events` (with `log: true`) instead of
   leaving an empty view with no explanation: "tool result without structuredContent" when the tool sent none,
   "structuredContent refused by your guard" when your guard said no.

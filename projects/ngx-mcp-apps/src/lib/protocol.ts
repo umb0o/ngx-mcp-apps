@@ -125,14 +125,6 @@ export interface McpHostCapabilities {
   [key: string]: unknown;
 }
 
-export interface McpInitializeResult {
-  protocolVersion: string;
-  hostInfo: McpImplementation;
-  hostCapabilities: McpHostCapabilities;
-  hostContext: McpHostContext;
-  [key: string]: unknown;
-}
-
 /**
  * `ui/initialize` result as checked on arrival: the envelope is checked, the context is only known to be
  * an object. Pass `hostContext` through `sanitizeHostContext` to get a checked `McpHostContext`.
@@ -142,6 +134,7 @@ export interface McpUncheckedInitializeResult {
   hostInfo: McpImplementation;
   hostCapabilities: McpHostCapabilities;
   hostContext: Record<string, unknown>;
+  [key: string]: unknown;
 }
 
 // JSON-RPC 2.0

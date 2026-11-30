@@ -342,6 +342,9 @@ export class McpApp {
       })
       .catch((e) => {
         clearTimeout(timeout);
+        // The data that came with the error (for a refused initialize result, what the host sent):
+        // the message alone does not say what was wrong
+        if (e instanceof McpError && e.data !== undefined) this.log('connect failed, data', e.data);
         this.standalone(e instanceof Error ? e.message : String(e));
       });
   }
