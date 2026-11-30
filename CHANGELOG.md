@@ -30,6 +30,7 @@ Library:
 
 - `structuredContentAs`: when your guard refuses the data, the refusal is written in `events` (with `log: true`)
   instead of leaving an empty view with no explanation.
+- The package carries the list of versions, each linked to its notes on GitHub, instead of the whole changelog.
 
 Documentation:
 
