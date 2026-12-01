@@ -4,9 +4,46 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 Until 1.0.0 the API may change between minor versions.
 
-## [Unreleased]
+## [0.5.0] - 2026-12-01
 
-Documentation only: no change to the packages.
+A minor version because one type changes for those who use the lower-level API (see "Changed"). Nothing changes
+if you use `McpApp`. The builder is unchanged: it is released again only to keep the two versions together.
+
+Library:
+
+- **Host context checked field by field, all of them.** `deviceCapabilities` (`touch`, `hover`) and `styles.css`
+  (`fonts`) were declared in `McpHostContext` but not checked: a malformed value was kept. Now it is dropped like
+  any other invalid field. A test puts a wrong value in every field of the type, one at a time.
+- **Changed, only if you call `McpBridge.connect()` or `isInitializeResult` yourself:** both now give an
+  `McpUncheckedInitializeResult`, where `hostContext` is a plain object, because the fields of the context were
+  never checked at that point and the type no longer promises them. `result.hostContext.theme` is now `unknown`
+  instead of a theme: pass the context through `sanitizeHostContext` first, which keeps the valid fields and tells
+  you which ones it dropped.
+
+  ```ts
+  const result = await bridge.connect(); // or: if (isInitializeResult(raw)) { ... }
+  // before: result.hostContext.theme (typed, but not checked)
+  const { context, dropped } = sanitizeHostContext(result.hostContext)!;
+  context.theme; // 'light' | 'dark' | undefined, checked
+  ```
+
+  Nothing changes if you use `McpApp` (`hostContext()`, `theme()`, `displayMode()`...): it already did this.
+
+- `McpBridge.connect()` now checks the answer of the host: if it is not an initialize result (protocol version,
+  host info, capabilities, a context object) it rejects with an `McpError` and does not send `initialized`.
+  Before, only `McpApp` made this check.
+- **Removed: the type `McpInitializeResult`.** It described the initialize result with a checked `hostContext`,
+  which nothing in the library produces any more: `connect()` and `isInitializeResult` give the unchecked type,
+  and `McpApp` keeps the checked context in `hostContext()`. Use `McpUncheckedInitializeResult`, with
+  `McpHostContext` for the context after `sanitizeHostContext`.
+- When the host answers `ui/initialize` with something that is not an initialize result, `events` (with
+  `log: true`) keeps what the host sent, next to the error message.
+- `structuredContentAs`: when no data comes out, the reason is written in `events` (with `log: true`) instead of
+  leaving an empty view with no explanation: "tool result without structuredContent" when the tool sent none,
+  "structuredContent refused by your guard" when your guard said no.
+- The package carries the list of versions, each linked to its notes on GitHub, instead of the whole changelog.
+
+Documentation:
 
 - **Working with the model, extended:** where the state lives (on the server, never in the app; no secrets in the
   app), what the model reads (`content` for the model, `structuredContent` for the app, embedded resources turned

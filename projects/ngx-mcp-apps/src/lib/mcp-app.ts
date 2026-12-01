@@ -3,7 +3,6 @@ import { McpBridge, McpError, McpPort, parentWindowPort } from './bridge';
 import {
   isCallToolResult,
   isDisplayModeResult,
-  isInitializeResult,
   isListResourcesResult,
   isReadResourceResult,
   isRefusableResult,
@@ -303,12 +302,23 @@ export class McpApp {
 
   /**
    * `structuredContent` of the tool call that opened the app, checked by your guard.
-   * Undefined until a valid result arrives (or if the result does not pass the check).
+   * Undefined until a valid result arrives (or if the result does not pass the check:
+   * with `log: true` the refusal is written in `events`).
    */
   structuredContentAs<T>(guard: McpGuard<T>): Signal<T | undefined> {
     return computed(() => {
-      const v = this._toolResult()?.structuredContent;
-      return guard(v) ? v : undefined;
+      const result = this._toolResult();
+      const v = result?.structuredContent;
+      if (guard(v)) return v;
+      if (result) {
+        const why =
+          v === undefined
+            ? 'tool result without structuredContent'
+            : 'structuredContent refused by your guard';
+        // Not from inside the computed: the log writes a signal
+        queueMicrotask(() => this.log(why, v));
+      }
+      return undefined;
     });
   }
 
@@ -319,9 +329,8 @@ export class McpApp {
     );
     bridge
       .connect()
-      .then((raw) => {
+      .then((r) => {
         clearTimeout(timeout);
-        const r = this.checked(raw, isInitializeResult, 'ui/initialize result');
         if (r.protocolVersion !== PROTOCOL_VERSION)
           this.log('protocol version', `app ${PROTOCOL_VERSION}, host ${r.protocolVersion}`);
         this._hostCapabilities.set(r.hostCapabilities);
@@ -333,6 +342,9 @@ export class McpApp {
       })
       .catch((e) => {
         clearTimeout(timeout);
+        // The data that came with the error (for a refused initialize result, what the host sent):
+        // the message alone does not say what was wrong
+        if (e instanceof McpError && e.data !== undefined) this.log('connect failed, data', e.data);
         this.standalone(e instanceof Error ? e.message : String(e));
       });
   }

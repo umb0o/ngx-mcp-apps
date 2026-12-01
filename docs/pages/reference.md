@@ -47,6 +47,8 @@ bridge.onNotification(Methods.toolResult, (params) => {
   /* ... */
 });
 const { hostContext } = await bridge.connect();
+// the envelope is checked, the fields of the context are not: this keeps the valid ones
+const { context, dropped } = sanitizeHostContext(hostContext)!;
 ```
 
 ## Configuration

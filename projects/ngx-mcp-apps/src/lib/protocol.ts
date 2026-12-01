@@ -125,11 +125,15 @@ export interface McpHostCapabilities {
   [key: string]: unknown;
 }
 
-export interface McpInitializeResult {
+/**
+ * `ui/initialize` result as checked on arrival: the envelope is checked, the context is only known to be
+ * an object. Pass `hostContext` through `sanitizeHostContext` to get a checked `McpHostContext`.
+ */
+export interface McpUncheckedInitializeResult {
   protocolVersion: string;
   hostInfo: McpImplementation;
   hostCapabilities: McpHostCapabilities;
-  hostContext: McpHostContext;
+  hostContext: Record<string, unknown>;
   [key: string]: unknown;
 }
 

@@ -10,6 +10,7 @@ import {
   isToolInputParams,
   sanitizeHostContext,
 } from './guards';
+import { McpHostContext } from './protocol';
 
 describe('type guards for host data', () => {
   it('isCallToolResult', () => {
@@ -78,6 +79,71 @@ describe('type guards for host data', () => {
     );
     expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
     expect(proto?.context.theme).toBe('light');
+  });
+
+  it('every known field of the host context is checked, one at a time', () => {
+    // One valid and at least one invalid value for each field of McpHostContext.
+    // A field added to the type without a line here does not compile: see `known` below.
+    const fields: Record<string, { ok: unknown; bad: unknown[] }> = {
+      toolInfo: { ok: { id: 1, tool: { name: 't' } }, bad: ['t', { id: 1 }, { tool: {} }] },
+      theme: { ok: 'dark', bad: ['blue', 1] },
+      displayMode: { ok: 'inline', bad: ['maximized', 1] },
+      availableDisplayModes: { ok: ['inline', 'pip'], bad: ['inline', ['big']] },
+      containerDimensions: { ok: { width: 1, maxHeight: 2 }, bad: [1, { width: '1px' }] },
+      locale: { ok: 'en-US', bad: [1] },
+      timeZone: { ok: 'Europe/Rome', bad: [1] },
+      userAgent: { ok: 'claude', bad: [{}] },
+      platform: { ok: 'mobile', bad: ['tv', 1] },
+      deviceCapabilities: {
+        ok: { touch: true, hover: false },
+        bad: ['touch', { touch: 'yes' }, { hover: 1 }],
+      },
+      safeAreaInsets: {
+        ok: { top: 0, right: 0, bottom: 0, left: 0 },
+        bad: [0, { top: 0 }, { top: '0', right: 0, bottom: 0, left: 0 }],
+      },
+      styles: {
+        ok: { variables: { '--a': 'b' }, css: { fonts: '@font-face {}' } },
+        bad: [
+          'x',
+          { variables: { '--a': 1 } },
+          { variables: [] },
+          { css: 'x' },
+          { css: { fonts: 1 } },
+        ],
+      },
+    };
+    const all = Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, f.ok]));
+    expect(isHostContext(all)).toBe(true);
+    for (const [key, { ok, bad }] of Object.entries(fields)) {
+      expect(isHostContext({ [key]: ok }), `${key} valid`).toBe(true);
+      for (const value of bad) {
+        const what = `${key} = ${JSON.stringify(value)}`;
+        expect(isHostContext({ [key]: value }), what).toBe(false);
+        const r = sanitizeHostContext({ ...all, [key]: value });
+        expect(r?.dropped, what).toEqual([key]);
+        expect(r?.context, what).toEqual({ ...all, [key]: undefined });
+      }
+    }
+    // The declared fields only: the type also has an index signature for what hosts add
+    type Declared = keyof {
+      [K in keyof McpHostContext as string extends K ? never : K]: true;
+    };
+    const known: Record<Declared, true> = {
+      toolInfo: true,
+      theme: true,
+      displayMode: true,
+      availableDisplayModes: true,
+      containerDimensions: true,
+      locale: true,
+      timeZone: true,
+      userAgent: true,
+      platform: true,
+      deviceCapabilities: true,
+      safeAreaInsets: true,
+      styles: true,
+    };
+    expect(Object.keys(fields).sort()).toEqual(Object.keys(known).sort());
   });
 
   it('small results', () => {

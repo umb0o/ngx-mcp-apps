@@ -9,11 +9,11 @@ import {
   McpHostCapabilities,
   McpHostContext,
   McpImplementation,
-  McpInitializeResult,
   McpListResourcesResult,
   McpReadResourceResult,
   McpResource,
   McpResourceContents,
+  McpUncheckedInitializeResult,
 } from './protocol';
 
 type Guard<T> = (v: unknown) => v is T;
@@ -72,6 +72,7 @@ export function isHostContext(v: unknown): v is McpHostContext {
   const dims = v['containerDimensions'];
   const insets = v['safeAreaInsets'];
   const styles = v['styles'];
+  const device = v['deviceCapabilities'];
   const toolInfo = v['toolInfo'];
   return (
     (toolInfo === undefined ||
@@ -90,12 +91,22 @@ export function isHostContext(v: unknown): v is McpHostContext {
       (isObject(dims) && Object.values(dims).every((d) => d === undefined || isNumber(d)))) &&
     (insets === undefined ||
       (isObject(insets) && ['top', 'right', 'bottom', 'left'].every((k) => isNumber(insets[k])))) &&
+    (device === undefined ||
+      (isObject(device) &&
+        optional(isBoolean)(device['touch']) &&
+        optional(isBoolean)(device['hover']))) &&
     (styles === undefined ||
-      (isObject(styles) && optional(recordOf(isString))(styles['variables'])))
+      (isObject(styles) &&
+        optional(recordOf(isString))(styles['variables']) &&
+        (styles['css'] === undefined ||
+          (isObject(styles['css']) && optional(isString)(styles['css']['fonts'])))))
   );
 }
 
-/** Capabilities are passed through: unknown or future shapes must not break the connection. */
+/**
+ * Capabilities are passed through: unknown or future shapes must not break the connection.
+ * The fields of `McpHostCapabilities` are therefore names to look for, not checked shapes.
+ */
 export function isHostCapabilities(v: unknown): v is McpHostCapabilities {
   return isObject(v);
 }
@@ -119,7 +130,11 @@ export function sanitizeHostContext(
   return { context: context as McpHostContext, dropped };
 }
 
-export function isInitializeResult(v: unknown): v is McpInitializeResult {
+/**
+ * The envelope of the `ui/initialize` result. `hostContext` is only known to be an object:
+ * pass it through `sanitizeHostContext` before use, so one bad field does not refuse the connection.
+ */
+export function isInitializeResult(v: unknown): v is McpUncheckedInitializeResult {
   return (
     isObject(v) &&
     isString(v['protocolVersion']) &&

@@ -1,10 +1,11 @@
+import { isInitializeResult } from './guards';
 import {
   JsonRpcId,
   JsonRpcMessage,
   JsonRpcRequest,
   JsonRpcResponse,
   McpImplementation,
-  McpInitializeResult,
+  McpUncheckedInitializeResult,
   Methods,
   PROTOCOL_VERSION,
 } from './protocol';
@@ -102,13 +103,19 @@ export class McpBridge {
     this.unlisten = port.listen((m) => this.receive(m));
   }
 
-  /** Runs the `ui/initialize` handshake and sends `ui/notifications/initialized`. */
-  async connect(): Promise<McpInitializeResult> {
-    const result = await this.request<McpInitializeResult>(Methods.initialize, {
+  /**
+   * Runs the `ui/initialize` handshake and sends `ui/notifications/initialized`.
+   * Rejects if the answer is not an initialize result. The fields of `hostContext` are not checked here:
+   * pass it through `sanitizeHostContext`.
+   */
+  async connect(): Promise<McpUncheckedInitializeResult> {
+    const result = await this.request(Methods.initialize, {
       appInfo: this.appInfo,
       appCapabilities: this.options.appCapabilities ?? {},
       protocolVersion: PROTOCOL_VERSION,
     });
+    if (!isInitializeResult(result))
+      throw new McpError(-32602, 'Invalid ui/initialize result from host', result);
     this.notify(Methods.initialized, {});
     return result;
   }

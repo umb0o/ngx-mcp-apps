@@ -48,6 +48,8 @@ bridge.onNotification(Methods.toolResult, (params) => {
   /* ... */
 });
 const { hostContext } = await bridge.connect();
+// la busta è controllata, i campi del contesto no: questa tiene quelli validi
+const { context, dropped } = sanitizeHostContext(hostContext)!;
 ```
 
 ## Configurazione
